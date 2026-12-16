@@ -48,6 +48,7 @@ class HabitsScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-habits',
         onPressed: () => _open(context, null),
         icon: const Icon(Icons.add),
         label: const Text('New habit'),

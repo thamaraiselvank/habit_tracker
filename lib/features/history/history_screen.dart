@@ -182,7 +182,8 @@ class _Legend extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-      child: Row(
+      child: Wrap(
+        runSpacing: 4,
         children: [
           item(StatusColors.success, 'Goal met'),
           item(StatusColors.fail, 'Missed'),

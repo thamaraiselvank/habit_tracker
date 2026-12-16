@@ -86,6 +86,7 @@ class TodayScreen extends ConsumerWidget {
       ),
       floatingActionButton: day != today
           ? FloatingActionButton.extended(
+              heroTag: 'fab-today',
               onPressed: () => ref.read(selectedDayProvider.notifier).set(today),
               icon: const Icon(Icons.today),
               label: const Text('Today'),
