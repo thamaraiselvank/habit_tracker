@@ -26,22 +26,22 @@ class Entry {
   bool get hasValue => value != null && !(value is String && (value as String).trim().isEmpty);
 
   Entry copyWith({Object? value, bool clearValue = false, bool? skipped, String? note}) => Entry(
-        habitId: habitId,
-        date: date,
-        value: clearValue ? null : (value ?? this.value),
-        skipped: skipped ?? this.skipped,
-        note: note ?? this.note,
-        updatedAt: DateTime.now(),
-      );
+    habitId: habitId,
+    date: date,
+    value: clearValue ? null : (value ?? this.value),
+    skipped: skipped ?? this.skipped,
+    note: note ?? this.note,
+    updatedAt: DateTime.now(),
+  );
 
   Map<String, Object?> toJson() => {
-        'habitId': habitId,
-        'date': date,
-        'value': value,
-        'skipped': skipped,
-        'note': note,
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'habitId': habitId,
+    'date': date,
+    'value': value,
+    'skipped': skipped,
+    'note': note,
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory Entry.fromJson(Map<String, Object?> json) {
     var value = json['value'];
@@ -57,15 +57,15 @@ class Entry {
   }
 
   Map<String, Object?> toRow() => {
-        'habit_id': habitId,
-        'date': date,
-        'bool_value': value is bool ? ((value as bool) ? 1 : 0) : null,
-        'num_value': value is num ? (value as num).toDouble() : null,
-        'text_value': value is String ? value : null,
-        'skipped': skipped ? 1 : 0,
-        'note': note,
-        'updated_at': updatedAt.toIso8601String(),
-      };
+    'habit_id': habitId,
+    'date': date,
+    'bool_value': value is bool ? ((value as bool) ? 1 : 0) : null,
+    'num_value': value is num ? (value as num).toDouble() : null,
+    'text_value': value is String ? value : null,
+    'skipped': skipped ? 1 : 0,
+    'note': note,
+    'updated_at': updatedAt.toIso8601String(),
+  };
 
   factory Entry.fromRow(Map<String, Object?> row) {
     Object? value;

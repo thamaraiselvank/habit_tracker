@@ -14,31 +14,30 @@ Habit habit(
   ComputedFormula? formula,
   bool trackOnly = false,
   DateTime? created,
-}) =>
-    Habit(
-      id: id,
-      name: id,
-      type: type,
-      goal: goal,
-      schedule: schedule,
-      formula: formula,
-      trackOnly: trackOnly,
-      createdAt: created ?? today,
-    );
+}) => Habit(
+  id: id,
+  name: id,
+  type: type,
+  goal: goal,
+  schedule: schedule,
+  formula: formula,
+  trackOnly: trackOnly,
+  createdAt: created ?? today,
+);
 
 /// Builds the entries map from `{habitId: {daysAgo: value}}`.
 Map<String, Map<String, Entry>> entries(Map<String, Map<int, Object?>> data) => {
-      for (final h in data.entries)
-        h.key: {
-          for (final e in h.value.entries)
-            dateKey(addDays(today, -e.key)): Entry(
-              habitId: h.key,
-              date: dateKey(addDays(today, -e.key)),
-              value: e.value,
-              updatedAt: today,
-            ),
-        },
-    };
+  for (final h in data.entries)
+    h.key: {
+      for (final e in h.value.entries)
+        dateKey(addDays(today, -e.key)): Entry(
+          habitId: h.key,
+          date: dateKey(addDays(today, -e.key)),
+          value: e.value,
+          updatedAt: today,
+        ),
+    },
+};
 
 StatsEngine engine(List<Habit> habits, Map<String, Map<int, Object?>> data) =>
     StatsEngine(habits: habits, entriesByHabit: entries(data), today: today);
@@ -47,9 +46,12 @@ void main() {
   group('status', () {
     test('boolean success, fail, missed and pending', () {
       final h = habit('ex', HabitType.boolean);
-      final e = engine([h], {
-        'ex': {3: true, 2: false},
-      });
+      final e = engine(
+        [h],
+        {
+          'ex': {3: true, 2: false},
+        },
+      );
       expect(e.status(h, addDays(today, -3)), DayStatus.success);
       expect(e.status(h, addDays(today, -2)), DayStatus.fail);
       expect(e.status(h, addDays(today, -1)), DayStatus.missed);
@@ -59,28 +61,40 @@ void main() {
     });
 
     test('numeric goal at most', () {
-      final h = habit('tea', HabitType.number,
-          goal: const Goal(operator: GoalOperator.atMost, target: 2));
-      final e = engine([h], {
-        'tea': {1: 2.0, 0: 3.0},
-      });
+      final h = habit('tea', HabitType.number, goal: const Goal(operator: GoalOperator.atMost, target: 2));
+      final e = engine(
+        [h],
+        {
+          'tea': {1: 2.0, 0: 3.0},
+        },
+      );
       expect(e.status(h, addDays(today, -1)), DayStatus.success);
       expect(e.status(h, today), DayStatus.fail);
     });
 
     test('bedtime after midnight fails a 23:30 goal', () {
-      final h = habit('sleep', HabitType.time,
-          goal: const Goal(operator: GoalOperator.atMost, target: 23 * 60 + 30));
-      final e = engine([h], {
-        'sleep': {2: 23.0 * 60, 1: 30.0}, // 23:00 and 00:30
-      });
+      final h = habit(
+        'sleep',
+        HabitType.time,
+        goal: const Goal(operator: GoalOperator.atMost, target: 23 * 60 + 30),
+      );
+      final e = engine(
+        [h],
+        {
+          'sleep': {2: 23.0 * 60, 1: 30.0}, // 23:00 and 00:30
+        },
+      );
       expect(e.status(h, addDays(today, -2)), DayStatus.success);
       expect(e.status(h, addDays(today, -1)), DayStatus.fail);
     });
 
     test('weekday schedule skips other days', () {
-      final h = habit('work', HabitType.boolean,
-          schedule: const Schedule.weekdays([1, 2, 3, 4, 5]), created: addDays(today, -10));
+      final h = habit(
+        'work',
+        HabitType.boolean,
+        schedule: const Schedule.weekdays([1, 2, 3, 4, 5]),
+        created: addDays(today, -10),
+      );
       final e = engine([h], {});
       final saturday = DateTime.utc(2026, 12, 12);
       expect(e.status(h, saturday), DayStatus.notScheduled);
@@ -89,14 +103,20 @@ void main() {
 
     test('skipped entries are neutral', () {
       final h = habit('ex', HabitType.boolean);
-      final e = StatsEngine(habits: [
-        h
-      ], entriesByHabit: {
-        'ex': {
-          dateKey(addDays(today, -1)):
-              Entry(habitId: 'ex', date: dateKey(addDays(today, -1)), skipped: true, updatedAt: today),
+      final e = StatsEngine(
+        habits: [h],
+        entriesByHabit: {
+          'ex': {
+            dateKey(addDays(today, -1)): Entry(
+              habitId: 'ex',
+              date: dateKey(addDays(today, -1)),
+              skipped: true,
+              updatedAt: today,
+            ),
+          },
         },
-      }, today: today);
+        today: today,
+      );
       expect(e.status(h, addDays(today, -1)), DayStatus.skipped);
     });
   });
@@ -105,13 +125,19 @@ void main() {
     test('sleep hours wrap past midnight', () {
       final sleep = habit('s', HabitType.time);
       final wake = habit('w', HabitType.time);
-      final hours = habit('h', HabitType.computed,
-          formula: const ComputedFormula(fromHabitId: 's', toHabitId: 'w'),
-          goal: const Goal(operator: GoalOperator.atLeast, target: 420));
-      final e = engine([sleep, wake, hours], {
-        's': {1: 0.0, 0: 23.0 * 60},
-        'w': {1: 7.5 * 60, 0: 6.0 * 60},
-      });
+      final hours = habit(
+        'h',
+        HabitType.computed,
+        formula: const ComputedFormula(fromHabitId: 's', toHabitId: 'w'),
+        goal: const Goal(operator: GoalOperator.atLeast, target: 420),
+      );
+      final e = engine(
+        [sleep, wake, hours],
+        {
+          's': {1: 0.0, 0: 23.0 * 60},
+          'w': {1: 7.5 * 60, 0: 6.0 * 60},
+        },
+      );
       expect(e.valueOn(hours, dateKey(addDays(today, -1))), 450);
       expect(e.valueOn(hours, dateKey(today)), 420);
       expect(e.status(hours, today), DayStatus.success);
@@ -121,9 +147,12 @@ void main() {
   group('streaks', () {
     test('current and best streak, pending today does not break', () {
       final h = habit('ex', HabitType.boolean);
-      final e = engine([h], {
-        'ex': {9: true, 8: true, 7: true, 6: true, 5: false, 4: true, 3: true, 2: true, 1: true},
-      });
+      final e = engine(
+        [h],
+        {
+          'ex': {9: true, 8: true, 7: true, 6: true, 5: false, 4: true, 3: true, 2: true, 1: true},
+        },
+      );
       final s = e.streak(h);
       expect(s.current, 4);
       expect(s.best, 4);
@@ -134,16 +163,19 @@ void main() {
     test('times per week counts weeks', () {
       final h = habit('gym', HabitType.boolean, schedule: const Schedule.timesPerWeek(2));
       // Weeks start Monday. Today is Wed 16 Dec.
-      final e = engine([h], {
-        'gym': {
-          // week of 30 Nov: 2 times
-          15: true, 13: true,
-          // week of 7 Dec: 2 times
-          8: true, 6: true,
-          // current week: 1 so far (in progress, does not break)
-          1: true,
+      final e = engine(
+        [h],
+        {
+          'gym': {
+            // week of 30 Nov: 2 times
+            15: true, 13: true,
+            // week of 7 Dec: 2 times
+            8: true, 6: true,
+            // current week: 1 so far (in progress, does not break)
+            1: true,
+          },
         },
-      });
+      );
       final s = e.streak(h);
       expect(s.inWeeks, isTrue);
       expect(s.current, 2);
@@ -168,9 +200,12 @@ void main() {
 
     test('numeric summary normalizes late bedtimes', () {
       final h = habit('sleep', HabitType.time, trackOnly: true);
-      final e = engine([h], {
-        'sleep': {2: 23.0 * 60, 1: 60.0}, // 23:00 and 01:00 → average 00:00
-      });
+      final e = engine(
+        [h],
+        {
+          'sleep': {2: 23.0 * 60, 1: 60.0}, // 23:00 and 01:00 → average 00:00
+        },
+      );
       final r = e.rangeStats(h, DateRange(addDays(today, -2), today));
       expect(r.numeric!.average, 24 * 60);
       expect(r.rate, isNull);
@@ -212,10 +247,13 @@ void main() {
     test('counts successes over expected', () {
       final a = habit('a', HabitType.boolean);
       final b = habit('b', HabitType.boolean);
-      final e = engine([a, b], {
-        'a': {0: true},
-        'b': {0: false},
-      });
+      final e = engine(
+        [a, b],
+        {
+          'a': {0: true},
+          'b': {0: false},
+        },
+      );
       expect(e.dayScore(today).score, 0.5);
     });
   });

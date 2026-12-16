@@ -39,16 +39,13 @@ DateTime startOfWeek(DateTime day, int weekStartsOn) {
 
 /// An inclusive range of calendar days.
 class DateRange {
-  DateRange(DateTime start, DateTime end)
-      : start = dayOf(start),
-        end = dayOf(end) {
+  DateRange(DateTime start, DateTime end) : start = dayOf(start), end = dayOf(end) {
     if (this.end.isBefore(this.start)) {
       throw ArgumentError('end before start');
     }
   }
 
-  factory DateRange.lastDays(DateTime today, int n) =>
-      DateRange(addDays(today, -(n - 1)), today);
+  factory DateRange.lastDays(DateTime today, int n) => DateRange(addDays(today, -(n - 1)), today);
 
   final DateTime start;
   final DateTime end;
@@ -71,8 +68,7 @@ class DateRange {
   DateRange previous() => DateRange(addDays(start, -length), addDays(start, -1));
 
   @override
-  bool operator ==(Object other) =>
-      other is DateRange && other.start == start && other.end == end;
+  bool operator ==(Object other) => other is DateRange && other.start == start && other.end == end;
 
   @override
   int get hashCode => Object.hash(start, end);

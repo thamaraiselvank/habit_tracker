@@ -40,11 +40,11 @@ enum ConsistencyBucket {
   noData;
 
   String get label => switch (this) {
-        ConsistencyBucket.consistent => 'Consistent',
-        ConsistencyBucket.building => 'Building',
-        ConsistencyBucket.struggling => 'Struggling',
-        ConsistencyBucket.noData => 'Not enough data',
-      };
+    ConsistencyBucket.consistent => 'Consistent',
+    ConsistencyBucket.building => 'Building',
+    ConsistencyBucket.struggling => 'Struggling',
+    ConsistencyBucket.noData => 'Not enough data',
+  };
 
   static ConsistencyBucket fromRate(double? rate) {
     if (rate == null) return ConsistencyBucket.noData;
@@ -193,11 +193,12 @@ class StatsEngine {
     required this.today,
     this.dayStartMinutes = 240,
     this.weekStartsOn = 1,
-  })  : habits = List.unmodifiable(habits),
+  }) : habits = List.unmodifiable(habits),
 
-        _byId = {for (final h in habits) h.id: h};
+       _byId = {for (final h in habits) h.id: h};
 
   final List<Habit> habits;
+
   /// habitId → date → entry.
   final Map<String, Map<String, Entry>> entriesByHabit;
   final Map<String, Habit> _byId;
@@ -365,13 +366,7 @@ class StatsEngine {
         }
       }
     }
-    return StreakInfo(
-      current: run,
-      best: best,
-      inWeeks: weekly,
-      lastBreak: lastBreak,
-      lengthBeforeLastBreak: before,
-    );
+    return StreakInfo(current: run, best: best, inWeeks: weekly, lastBreak: lastBreak, lengthBeforeLastBreak: before);
   }
 
   // ------------------------------------------------------------- ranges
@@ -436,8 +431,7 @@ class StatsEngine {
       skipped: skipped,
       rate: rate,
       weekdayRates: {
-        for (var wd = 1; wd <= 7; wd++)
-          wd: (wdTotal[wd] ?? 0) == 0 ? null : (wdHit[wd] ?? 0) / wdTotal[wd]!,
+        for (var wd = 1; wd <= 7; wd++) wd: (wdTotal[wd] ?? 0) == 0 ? null : (wdHit[wd] ?? 0) / wdTotal[wd]!,
       },
       numeric: numeric,
     );
@@ -487,8 +481,7 @@ class StatsEngine {
           streakInfo.lengthBeforeLastBreak >= 4 &&
           range.contains(lastBreak) &&
           daysBetween(lastBreak, range.end) <= 7) {
-        reason =
-            'A ${streakInfo.lengthBeforeLastBreak}-${streakInfo.unitFor(1)} streak broke recently';
+        reason = 'A ${streakInfo.lengthBeforeLastBreak}-${streakInfo.unitFor(1)} streak broke recently';
       }
     }
     return HabitInsight(
@@ -541,10 +534,7 @@ class StatsEngine {
       hit[d.weekday] = (hit[d.weekday] ?? 0) + ds.success;
       total[d.weekday] = (total[d.weekday] ?? 0) + ds.total;
     }
-    return {
-      for (var wd = 1; wd <= 7; wd++)
-        wd: (total[wd] ?? 0) == 0 ? null : (hit[wd] ?? 0) / total[wd]!,
-    };
+    return {for (var wd = 1; wd <= 7; wd++) wd: (total[wd] ?? 0) == 0 ? null : (hit[wd] ?? 0) / total[wd]!};
   }
 
   // ------------------------------------------------------------- correlations
@@ -553,8 +543,7 @@ class StatsEngine {
   /// done and days it was not. Needs at least [minDays] days on each side.
   List<Correlation> correlations(DateRange range, {int minDays = 3, int limit = 6}) {
     final active = habits.where((h) => !h.archived).toList();
-    final causes =
-        active.where((h) => h.type == HabitType.boolean || (h.isScored && h.type != HabitType.text));
+    final causes = active.where((h) => h.type == HabitType.boolean || (h.isScored && h.type != HabitType.text));
     final results = <Correlation>[];
 
     for (final a in causes) {
@@ -565,8 +554,7 @@ class StatsEngine {
         final ok = evaluate(a, key);
         if (ok == true) {
           yes.add(key);
-        } else if (ok == false ||
-            (a.type == HabitType.boolean && status(a, d) == DayStatus.missed)) {
+        } else if (ok == false || (a.type == HabitType.boolean && status(a, d) == DayStatus.missed)) {
           no.add(key);
         }
       }
@@ -574,8 +562,7 @@ class StatsEngine {
 
       for (final b in active) {
         if (b.id == a.id) continue;
-        if (b.type == HabitType.computed &&
-            (b.formula?.fromHabitId == a.id || b.formula?.toHabitId == a.id)) {
+        if (b.type == HabitType.computed && (b.formula?.fromHabitId == a.id || b.formula?.toHabitId == a.id)) {
           continue;
         }
         if (b.type.isNumeric) {
@@ -591,16 +578,18 @@ class StatsEngine {
           final mn = vn.reduce((x, y) => x + y) / vn.length;
           final strength = (my - mn) / sd;
           if (strength.abs() < 0.5) continue;
-          results.add(Correlation(
-            cause: a,
-            effect: b,
-            withValue: my,
-            withoutValue: mn,
-            strength: strength,
-            daysWith: vy.length,
-            daysWithout: vn.length,
-            effectIsRate: false,
-          ));
+          results.add(
+            Correlation(
+              cause: a,
+              effect: b,
+              withValue: my,
+              withoutValue: mn,
+              strength: strength,
+              daysWith: vy.length,
+              daysWithout: vn.length,
+              effectIsRate: false,
+            ),
+          );
         } else if (b.type == HabitType.boolean && b.isScored) {
           double? rateOf(List<String> keys) {
             var hit = 0, total = 0;
@@ -618,16 +607,18 @@ class StatsEngine {
           if (ry == null || rn == null) continue;
           final diff = ry - rn;
           if (diff.abs() < 0.25) continue;
-          results.add(Correlation(
-            cause: a,
-            effect: b,
-            withValue: ry,
-            withoutValue: rn,
-            strength: diff * 2,
-            daysWith: yes.length,
-            daysWithout: no.length,
-            effectIsRate: true,
-          ));
+          results.add(
+            Correlation(
+              cause: a,
+              effect: b,
+              withValue: ry,
+              withoutValue: rn,
+              strength: diff * 2,
+              daysWith: yes.length,
+              daysWithout: no.length,
+              effectIsRate: true,
+            ),
+          );
         }
       }
     }

@@ -77,13 +77,12 @@ String formatValueShort(Habit habit, Object? value) {
 
 /// Formats a goal target for display.
 String formatTarget(Habit habit, double target) => switch (habit.type) {
-      HabitType.time => formatClock(target),
-      HabitType.duration || HabitType.computed => formatDuration(target),
-      HabitType.number => habit.unit == null || habit.unit!.isEmpty
-          ? formatNumber(target)
-          : '${formatNumber(target)} ${habit.unit}',
-      _ => formatNumber(target),
-    };
+  HabitType.time => formatClock(target),
+  HabitType.duration || HabitType.computed => formatDuration(target),
+  HabitType.number =>
+    habit.unit == null || habit.unit!.isEmpty ? formatNumber(target) : '${formatNumber(target)} ${habit.unit}',
+  _ => formatNumber(target),
+};
 
 String describeGoal(Habit habit) {
   if (habit.trackOnly) return 'Tracking only';
@@ -191,3 +190,13 @@ double? _numberToClock(double n) {
 
 /// Lower-case letters and digits only, for matching column names to habits.
 String normalizeName(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+
+/// Formats an aggregate (average, min, max) of a numeric habit.
+String formatAggregate(Habit habit, double v) => switch (habit.type) {
+  HabitType.time => formatClock(v),
+  HabitType.duration || HabitType.computed => formatDuration(v),
+  _ =>
+    habit.unit == null || habit.unit!.isEmpty
+        ? formatNumber(v, maxDecimals: 1)
+        : '${formatNumber(v, maxDecimals: 1)} ${habit.unit}',
+};
