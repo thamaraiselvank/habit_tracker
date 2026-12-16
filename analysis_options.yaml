@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+  errors:
+    # Flutter 3.47+ deprecates package:flutter/material.dart in favour of
+    # package:material_ui. All our third-party packages (fl_chart, file_picker…)
+    # still build on flutter/material, so we stay on it to keep widget types
+    # and themes consistent. Revisit once dependencies migrate.
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    prefer_const_constructors: true
+    avoid_print: true
