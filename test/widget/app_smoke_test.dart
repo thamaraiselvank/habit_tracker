@@ -14,9 +14,7 @@ void main() {
   testWidgets('install starter habits and log one', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final db = await tester.runAsync(
-      () => AppDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi),
-    );
+    final db = await tester.runAsync(() => AppDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfi));
     final data = await tester.runAsync(() => AppData.load(db!));
 
     await tester.pumpWidget(

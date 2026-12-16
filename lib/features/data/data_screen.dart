@@ -7,10 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/backup.dart';
+import '../../data/excel_export.dart';
 import '../../data/table_export.dart';
+import '../../domain/utils/dates.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
 import 'file_io.dart';
+import 'import_screen.dart';
 
 /// Backup, restore, export.
 class DataScreen extends ConsumerStatefulWidget {
@@ -83,6 +86,81 @@ class _DataScreenState extends ConsumerState<DataScreen> {
     await shareBytes(Uint8List.fromList(utf8.encode(text)), 'habit-tracker-$_stamp.csv', mimeType: mimeCsv);
   });
 
+  /// Asks which period to export. Null when cancelled.
+  Future<DateRange?> _askRange(String title) async {
+    final engine = ref.read(statsEngineProvider);
+    final today = ref.read(todayProvider);
+    final all = dataRange(engine, today);
+    if (all == null) {
+      showSnack(context, 'Nothing logged yet');
+      return null;
+    }
+    final insights = ref.read(insightsRangeProvider);
+    final fmt = DateFormat('d MMM yyyy');
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(title, style: Theme.of(ctx).textTheme.titleMedium),
+            ),
+            ListTile(
+              leading: const Icon(Icons.all_inclusive),
+              title: const Text('All data'),
+              subtitle: Text('${fmt.format(all.start)} – ${fmt.format(all.end)}'),
+              onTap: () => Navigator.pop(ctx, 'all'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.insights),
+              title: Text(insights.preset.label),
+              subtitle: Text('${fmt.format(insights.range.start)} – ${fmt.format(insights.range.end)}'),
+              onTap: () => Navigator.pop(ctx, 'insights'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.date_range),
+              title: const Text('Choose dates…'),
+              onTap: () => Navigator.pop(ctx, 'custom'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return null;
+    switch (choice) {
+      case 'all':
+        return all;
+      case 'insights':
+        return insights.range;
+      case 'custom':
+        final picked = await showDateRangePicker(
+          context: context,
+          firstDate: DateTime(2000),
+          lastDate: DateTime(today.year, today.month, today.day),
+        );
+        return picked == null ? null : DateRange(dayOf(picked.start), dayOf(picked.end));
+    }
+    return null;
+  }
+
+  Future<void> _exportExcel() async {
+    final range = await _askRange('Export to Excel');
+    if (range == null) return;
+    await _run(() async {
+      final engine = ref.read(statsEngineProvider);
+      final habits = ref.read(appDataProvider).habits;
+      final bytes = buildWorkbook(engine, habits, range);
+      await shareBytes(
+        bytes,
+        'habit-tracker-${dateKey(range.start)}-to-${dateKey(range.end)}.xlsx',
+        mimeType: mimeXlsx,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(appDataProvider);
@@ -124,7 +202,20 @@ class _DataScreenState extends ConsumerState<DataScreen> {
               subtitle: 'Replace all data with a .json backup',
               onTap: _restore,
             ),
+            const SectionHeader('Import'),
+            _ActionTile(
+              icon: Icons.upload_file,
+              title: 'Import from Excel / CSV',
+              subtitle: 'Bring in your old sheet — match columns to habits first',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ImportScreen())),
+            ),
             const SectionHeader('Export'),
+            _ActionTile(
+              icon: Icons.grid_on,
+              title: 'Export to Excel',
+              subtitle: 'Entries sheet + summary with consistency, streaks and averages',
+              onTap: _exportExcel,
+            ),
             _ActionTile(
               icon: Icons.table_chart_outlined,
               title: 'Export CSV',
