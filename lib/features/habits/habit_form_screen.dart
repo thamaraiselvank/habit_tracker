@@ -316,7 +316,10 @@ class _HabitFormScreenState extends ConsumerState<HabitFormScreen> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Tracking only'),
-              subtitle: const Text('Just record values — no success or failure (e.g. movies watched)'),
+              subtitle: const Text(
+                'Only write the value down, like a diary. It is never marked done or missed, so it does not '
+                'affect your score or streaks. E.g. movies watched, hours with friends.',
+              ),
               value: _trackOnly,
               onChanged: (v) => setState(() => _trackOnly = v),
             ),
