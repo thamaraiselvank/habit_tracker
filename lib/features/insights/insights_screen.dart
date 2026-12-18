@@ -29,6 +29,8 @@ class InsightsReport {
     previousOverall = engine.overallScore(range.previous());
     weekdays = engine.overallWeekdayRates(range);
     correlations = engine.correlations(range);
+    summary = engine.periodSummary(range);
+    weeks = engine.weeklyScores(range);
   }
 
   final StatsEngine engine;
@@ -41,6 +43,8 @@ class InsightsReport {
   late final double? previousOverall;
   late final Map<int, double?> weekdays;
   late final List<Correlation> correlations;
+  late final PeriodSummary summary;
+  late final List<PeriodScore> weeks;
 
   List<HabitInsight> bucket(ConsistencyBucket b) => all.where((i) => i.bucket == b).toList();
   List<HabitInsight> get breaking => all.where((i) => i.isBreaking).toList();
@@ -85,6 +89,17 @@ class InsightsScreen extends ConsumerWidget {
               children: [
                 _OverallCard(report: report),
                 ..._highlights(context, report),
+                const SectionHeader('Your days'),
+                _DaysCard(report: report),
+                if (report.weeks.length >= 2) ...[
+                  const SectionHeader('Week by week'),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+                      child: WeeklyScoreChart(weeks: report.weeks),
+                    ),
+                  ),
+                ],
                 if (report.breaking.isNotEmpty) ...[
                   const SectionHeader('⚠️ Slipping', color: StatusColors.fail),
                   for (final i in report.breaking) _HabitRateRow(insight: i, showReason: true),
@@ -128,9 +143,19 @@ class InsightsScreen extends ConsumerWidget {
                           ListTile(
                             leading: HabitAvatar(i.habit, size: 36),
                             title: Text(i.habit.name),
-                            subtitle: Text(
-                              'Range ${formatAggregate(i.habit, i.stats.numeric!.min)} – '
-                              '${formatAggregate(i.habit, i.stats.numeric!.max)} · ${i.stats.numeric!.count} days',
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Range ${formatAggregate(i.habit, i.stats.numeric!.min)} – '
+                                  '${formatAggregate(i.habit, i.stats.numeric!.max)} · ${i.stats.numeric!.count} days',
+                                ),
+                                const SizedBox(height: 6),
+                                Sparkline(
+                                  values: [for (final k in report.range.keys) report.engine.numericValue(i.habit, k)],
+                                  color: i.habit.color == null ? null : Color(i.habit.color!),
+                                ),
+                              ],
                             ),
                             trailing: Text(
                               formatAggregate(i.habit, i.stats.numeric!.average),
@@ -293,6 +318,73 @@ class _OverallCard extends StatelessWidget {
               height: 160,
               color: StatusColors.forRate(overall),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DaysCard extends StatelessWidget {
+  const _DaysCard({required this.report});
+
+  final InsightsReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = report.summary;
+    final elapsed = report.range.end.isAfter(report.engine.today)
+        ? (report.engine.today.isBefore(report.range.start)
+              ? 0
+              : daysBetween(report.range.start, report.engine.today) + 1)
+        : report.range.length;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: StatPill(
+                    label: 'Perfect days',
+                    value: '${s.perfectDays}',
+                    icon: Icons.star_rounded,
+                    color: StatusColors.success,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: StatPill(
+                    label: 'Days logged',
+                    value: '${s.daysLogged}/$elapsed',
+                    icon: Icons.edit_calendar_outlined,
+                    color: StatusColors.building,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: StatPill(
+                    label: 'Best run',
+                    value: '${s.bestPerfectRun}',
+                    icon: Icons.local_fire_department,
+                    color: StatusColors.warning,
+                  ),
+                ),
+              ],
+            ),
+            if (s.scoredDays > 0) ...[
+              const SizedBox(height: 14),
+              Text('How your days went', style: theme.textTheme.labelLarge),
+              const SizedBox(height: 6),
+              DayQualityBar(summary: s),
+            ],
+            const SizedBox(height: 16),
+            Text('Day by day', style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            ScoreHeatmap(range: report.range),
           ],
         ),
       ),

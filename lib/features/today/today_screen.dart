@@ -374,7 +374,7 @@ class _DayNoteCard extends ConsumerWidget {
 
   final String date;
 
-  static const moods = ['😞', '🙁', '😐', '🙂', '😄'];
+  static const moods = moodEmojis;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

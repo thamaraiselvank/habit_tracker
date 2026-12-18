@@ -179,17 +179,26 @@ class StatPill extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[Icon(icon, size: 16, color: c), const SizedBox(width: 4)],
-              Text(
-                value,
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: c),
-              ),
-            ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[Icon(icon, size: 16, color: c), const SizedBox(width: 4)],
+                Text(
+                  value,
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: c),
+                ),
+              ],
+            ),
           ),
-          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
         ],
       ),
     );
@@ -236,3 +245,6 @@ Future<bool> confirm(
 
 const weekdayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const weekdayLetter = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/// Mood 1 (bad) … 5 (great).
+const moodEmojis = ['😞', '🙁', '😐', '🙂', '😄'];

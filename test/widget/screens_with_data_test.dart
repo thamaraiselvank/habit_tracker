@@ -91,15 +91,33 @@ void main() {
     expect(find.text('Yesterday'), findsOneWidget);
     await scrollAll();
 
-    // History grid.
+    // History: calendar (pick a past day), habit strips, previous month, table.
     await tester.tap(find.text('History').last);
     await tester.pumpAndSettle();
+    expect(find.text('Perfect days'), findsOneWidget);
+    expect(find.text('Edit day'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15').first);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining(', 15 '), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining(', 15 '), findsOneWidget);
+    await scrollAll();
+    await tester.tap(find.text('Habits').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Exercise'), findsWidgets);
+    await scrollAll();
+    await tester.tap(find.text('Table'));
+    await tester.pumpAndSettle();
     expect(find.text('Day'), findsOneWidget);
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
 
     // Insights dashboard across several ranges.
     await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
     expect(find.text('Overall score'), findsOneWidget);
+    expect(find.text('Your days'), findsOneWidget);
     final chips = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.right).first;
     for (final preset in ['Last 7 days', 'Last 90 days', 'This month', 'This year']) {
       await tester.scrollUntilVisible(find.text(preset), 150, scrollable: chips);
