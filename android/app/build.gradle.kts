@@ -1,7 +1,25 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing. key.properties holds storeFile, storePassword, keyAlias and
+// keyPassword and is never committed. It is looked up in this order:
+//   1. the path in the HABIT_TRACKER_KEY_PROPERTIES environment variable
+//   2. android/key.properties
+//   3. <user home>/habit-tracker-keys/key.properties
+// Without one, release builds fall back to the debug key (fine for local testing only).
+val keyPropertiesFile = listOfNotNull(
+    System.getenv("HABIT_TRACKER_KEY_PROPERTIES")?.let { file(it) },
+    rootProject.file("key.properties"),
+    file("${System.getProperty("user.home")}/habit-tracker-keys/key.properties"),
+).firstOrNull { it.exists() }
+val keyProperties = Properties().apply {
+    keyPropertiesFile?.let { f -> FileInputStream(f).use { load(it) } }
 }
 
 android {
@@ -29,11 +47,25 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keyPropertiesFile != null) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keyPropertiesFile != null) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("key.properties not found: signing the release build with the debug key")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
