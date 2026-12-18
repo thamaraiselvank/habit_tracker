@@ -257,4 +257,60 @@ void main() {
       expect(e.dayScore(today).score, 0.5);
     });
   });
+
+  group('period summary', () {
+    test('counts perfect, good, fair and low days and the best perfect run', () {
+      final a = habit('a', HabitType.boolean, created: addDays(today, -10));
+      final b = habit('b', HabitType.boolean, created: addDays(today, -10));
+      final e = engine(
+        [a, b],
+        {
+          // days ago: 5 perfect, 4 perfect, 3 half, 2 perfect, 1 none done
+          'a': {5: true, 4: true, 3: true, 2: true, 1: false},
+          'b': {5: true, 4: true, 3: false, 2: true, 1: false},
+        },
+      );
+      final s = e.periodSummary(DateRange(addDays(today, -5), addDays(today, -1)));
+      expect(s.daysLogged, 5);
+      expect(s.scoredDays, 5);
+      expect(s.perfectDays, 3);
+      expect(s.fairDays, 1);
+      expect(s.lowDays, 1);
+      expect(s.goodDays, 0);
+      expect(s.bestPerfectRun, 2);
+      expect(s.score, 7 / 10);
+    });
+
+    test('ignores future days', () {
+      final a = habit('a', HabitType.boolean);
+      final e = engine(
+        [a],
+        {
+          'a': {0: true},
+        },
+      );
+      final s = e.periodSummary(DateRange(today, addDays(today, 10)));
+      expect(s.daysLogged, 1);
+      expect(s.perfectDays, 1);
+    });
+  });
+
+  group('weekly scores', () {
+    test('splits the range into weeks clipped to the range', () {
+      final a = habit('a', HabitType.boolean, created: addDays(today, -30));
+      final e = engine(
+        [a],
+        {
+          'a': {for (var i = 0; i <= 14; i++) i: i.isEven},
+        },
+      );
+      // today is a Wednesday; weeks start on Monday.
+      final weeks = e.weeklyScores(DateRange(addDays(today, -14), today));
+      expect(weeks.first.start, addDays(today, -14));
+      expect(weeks.last.end, today);
+      expect(weeks.last.start.weekday, DateTime.monday);
+      expect(weeks.fold<int>(0, (n, w) => n + w.total), 15);
+      expect(weeks.fold<int>(0, (n, w) => n + w.success), 8);
+    });
+  });
 }

@@ -183,6 +183,56 @@ class DayScore {
   double? get score => total == 0 ? null : success / total;
 }
 
+/// Combined score over a span of days (e.g. one week).
+class PeriodScore {
+  const PeriodScore(this.start, this.end, this.success, this.total);
+
+  final DateTime start;
+  final DateTime end;
+  final int success;
+  final int total;
+
+  double? get score => total == 0 ? null : success / total;
+}
+
+/// Day-level summary of a range (future days are left out).
+class PeriodSummary {
+  const PeriodSummary({
+    required this.daysLogged,
+    required this.scoredDays,
+    required this.perfectDays,
+    required this.goodDays,
+    required this.fairDays,
+    required this.lowDays,
+    required this.bestPerfectRun,
+    required this.score,
+  });
+
+  /// Days with at least one entry for an active habit.
+  final int daysLogged;
+
+  /// Days with at least one planned, scored habit.
+  final int scoredDays;
+
+  /// Score 100%.
+  final int perfectDays;
+
+  /// Score 75–99%.
+  final int goodDays;
+
+  /// Score 50–74%.
+  final int fairDays;
+
+  /// Score below 50%.
+  final int lowDays;
+
+  /// Longest run of consecutive perfect days.
+  final int bestPerfectRun;
+
+  /// Same as [StatsEngine.overallScore].
+  final double? score;
+}
+
 /// Pure computation of statuses, streaks and insights.
 ///
 /// Holds no Flutter dependencies so it can be unit tested directly.
@@ -535,6 +585,72 @@ class StatsEngine {
       total[d.weekday] = (total[d.weekday] ?? 0) + ds.total;
     }
     return {for (var wd = 1; wd <= 7; wd++) wd: (total[wd] ?? 0) == 0 ? null : (hit[wd] ?? 0) / total[wd]!};
+  }
+
+  /// Combined score per week (weeks start on [weekStartsOn]); the first and
+  /// last week are clipped to [range].
+  List<PeriodScore> weeklyScores(DateRange range) {
+    final result = <PeriodScore>[];
+    var w = startOfWeek(range.start, weekStartsOn);
+    while (!w.isAfter(range.end)) {
+      final from = w.isBefore(range.start) ? range.start : w;
+      final last = addDays(w, 6);
+      final to = last.isAfter(range.end) ? range.end : last;
+      var s = 0, t = 0;
+      for (final d in DateRange(from, to).days) {
+        final ds = dayScore(d);
+        s += ds.success;
+        t += ds.total;
+      }
+      result.add(PeriodScore(from, to, s, t));
+      w = addDays(w, 7);
+    }
+    return result;
+  }
+
+  /// Day-level summary of a range: how many days were logged, perfect,
+  /// good, and so on.
+  PeriodSummary periodSummary(DateRange range) {
+    final end = range.end.isAfter(today) ? today : range.end;
+    final active = habits.where((h) => !h.archived).toList();
+    var logged = 0, scored = 0, perfect = 0, good = 0, fair = 0, low = 0, run = 0, bestRun = 0;
+    var s = 0, t = 0;
+    if (!end.isBefore(range.start)) {
+      for (final d in DateRange(range.start, end).days) {
+        final key = dateKey(d);
+        if (active.any((h) => entry(h.id, key) != null)) logged++;
+        final ds = dayScore(d);
+        s += ds.success;
+        t += ds.total;
+        final score = ds.score;
+        if (score == null) continue;
+        scored++;
+        if (score >= 1) {
+          perfect++;
+          run++;
+          if (run > bestRun) bestRun = run;
+        } else {
+          run = 0;
+          if (score >= 0.75) {
+            good++;
+          } else if (score >= 0.5) {
+            fair++;
+          } else {
+            low++;
+          }
+        }
+      }
+    }
+    return PeriodSummary(
+      daysLogged: logged,
+      scoredDays: scored,
+      perfectDays: perfect,
+      goodDays: good,
+      fairDays: fair,
+      lowDays: low,
+      bestPerfectRun: bestRun,
+      score: t == 0 ? null : s / t,
+    );
   }
 
   // ------------------------------------------------------------- correlations
