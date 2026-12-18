@@ -70,7 +70,12 @@ tap and editable afterwards. Default goals are guesses — the user can change t
 - Run: `flutter run` · Tests: `flutter test` · Lint: `flutter analyze` (must be clean)
 - Format: `dart format -l 120 lib test`
 - Release APK: `flutter build apk --release` → `build/app/outputs/flutter-apk/app-release.apk`
-  (signed with the debug key — fine for sideloading; add a keystore before any Play Store release)
+- **Release signing:** `android/app/build.gradle.kts` reads `key.properties` from
+  `$HABIT_TRACKER_KEY_PROPERTIES`, `android/key.properties`, or `~/habit-tracker-keys/key.properties`
+  (on the user's PC: `C:\Users\User\habit-tracker-keys\`, keystore `habit-tracker-release.jks`,
+  alias `habittracker`, cert SHA-256 `FC:EF:22:9F:…:85:7A`). Falls back to the debug key if missing.
+  Never commit the keystore or passwords. Bump `version:` in `pubspec.yaml` for every APK you hand out.
+  Verify with `apksigner verify --print-certs` (keytool can't read v2-only signatures).
 
 App id: `com.habittracker.habit_tracker`, label "Habit Tracker", version in `pubspec.yaml`.
 Launcher icon generated with Pillow (green rounded square + check ring); source preview in `docs/icon.png`.
@@ -92,7 +97,9 @@ lib/
                        excel_export.dart, import/sheet_reader.dart, import/import_plan.dart
   state/               app_state.dart (AppData + AppDataNotifier, todayProvider, statsEngineProvider,
                        insightsRangeProvider/RangePreset), settings.dart
-  features/            today/, entries/ (EntrySheet editor), history/, habits/, insights/, data/, settings/
+  features/            today/, entries/ (EntrySheet editor), history/ (calendar · habit strips · table),
+                       habits/, insights/ (charts.dart: TrendChart, WeekdayChart, WeeklyScoreChart,
+                       HabitHeatmap, ScoreHeatmap, Sparkline, DayQualityBar), data/, settings/
   shared/widgets.dart  HabitAvatar, ProgressRing, EmptyState, SectionHeader, StatPill, confirm(), showSnack()
 test/                  stats/, data/ (database, import/export), widget/ (app smoke test)
 ```
@@ -124,6 +131,10 @@ a step to `_migrate`; never drop user data.
 - Correlations: cause = yes/no (or goal met) days vs not; effect = numeric mean difference
   (|d| ≥ 0.5 sd) or yes/no rate difference (≥ 25 pts); min 3 days each side.
 - Overall score = successes ÷ (success + fail + missed) across scored habits.
+- `periodSummary(range)`: days logged, perfect (100%) / good (75–99%) / fair (50–74%) / low days,
+  best run of perfect days (future days excluded). `weeklyScores(range)`: per week, clipped to range.
+- **Tracking only** (`trackOnly`): value is recorded but never success/fail; excluded from scores,
+  streaks and buckets; shown under "Tracked values" (averages, sparklines).
 
 **Import:** `readSheets` (xlsx/csv → `ParsedSheet`), `guessMappings` (date column, name matching via
 `normalizeName` + prefix tolerance, computed columns ignored, type inference), `buildImport`
@@ -144,6 +155,10 @@ Date range picker (presets + custom), consistency dashboard (overall score + cha
 slipping, highlights, weekday chart, connections, tracked averages), habit detail (trend with goal
 line, heat map, weekday pattern + hint, breakdown, notes), Excel/CSV import with column mapping,
 Excel export with summary sheet.
+
+### Phase 2.5 — UI feedback round ✅
+History redesign (calendar + habit strips + table), more Insights charts, clearer "Tracking only"
+wording, production signing key, v1.1.0.
 
 ### Phase 3 — Engagement, Notifications & Backup (next)
 1. **Reminders / notifications**: per-habit or per-time-of-day reminders (e.g. "Night routine at
@@ -188,6 +203,8 @@ Excel export with summary sheet.
 - [x] 2.5 Excel/CSV import with column mapping
 - [x] 2.6 Excel export + summary sheet
 - [x] 2.7 Overall score
+- [x] 2.8 History redesign + extra Insights charts (user feedback, v1.1.0)
+- [x] 2.9 Production signing key
 
 ### Phase 3 — Engagement & Backup
 - [ ] 3.1 Reminders / notifications
@@ -202,7 +219,9 @@ Excel export with summary sheet.
 ## 7. Open Questions / Feedback to collect
 
 - User testing on the phone: anything confusing on the Today screen (yes/no tap cycles
-  empty → done → not done → empty)?
+  empty → done → not done → empty)? Today screen: user is happy with it (2026-12-18).
+- User asked for reminders ("have you done X?") and a home screen widget or shortcut → Phase 3.1/3.2.
+  Need: which habits get reminders and at what times; evening "how was your day" nudge time.
 - Are the starter goals right (Phone ≤ 3h, Tea ≤ 2, Sleep ≥ 7h, bed by 23:30, up by 07:30,
   Exercise ≥ 20 min, Meditation ≥ 5 min, Walking ≥ 3 km, Reading ≥ 10 pages)?
 - Import of the real Excel file: does it have a date column? (If not, rows are consecutive days.)
@@ -217,3 +236,4 @@ Excel export with summary sheet.
 | 2026-12-16 | Created CLAUDE.md with plan, data model, and phases. | Review plan with user. |
 | 2026-12-16 | Switched platform from web to **Flutter/Dart Android app (APK)**. | Start Phase 1. |
 | 2026-12-16 | Built **Phase 1 and Phase 2** end to end; 30 tests (engine, parsing, DB, import/export round trip, widget smoke test); README; launcher icon; release APK built; all pushed to GitHub. Swapped Drift→sqflite and dropped go_router/freezed (see §2). | User installs the APK and gives feedback; then Phase 3 (notifications first). |
+| 2026-12-18 | User feedback: History grid needed sideways scrolling → rebuilt as calendar / habit strips / table; added Insights days card, heat map, weekly chart, sparklines; clarified Tracking only; created production key in `C:\Users\User\habit-tracker-keys\`; v1.1.0 APK. 34 tests. | User installs v1.1.0 (backup → uninstall 1.0.0 → install → restore); then Phase 3.1 reminders + 3.2 widget/shortcuts. |

@@ -51,12 +51,18 @@ turns those values into insights.
 - Mood and a note for the whole day.
 
 ### History
-A grid that looks like the original spreadsheet: one row per day and one column per habit,
-color-coded. Tap any cell to edit it.
+Three views of any month, with no sideways scrolling except in the table:
+- **Calendar:** a ring on each day shows how much of the plan you did (solid green = perfect day).
+  Above it, the month's score, perfect days, days logged and best run of perfect days. Tap a day to
+  see every habit's value for that day, and tap a habit to edit it.
+- **Habits:** one card per habit with a strip of the month's days, its success rate and streak.
+- **Table:** the spreadsheet layout, one row per day and one column per habit.
 
 ### Insights
 For **any date range** (last 7/30/90 days, this week or month, last month, this year or custom dates):
 - An **overall score** compared with the previous period, with a chart of your daily score.
+- **Your days:** perfect days, days logged, how many days were perfect / 75%+ / 50–74% / below 50%,
+  and a day-by-day heat map. A **week-by-week** bar chart shows the trend.
 - Each habit grouped as **Consistent** (≥ 80%), **Building** (50–79%) or **Struggling** (< 50%),
   with how much it changed.
 - **Slipping:** habits whose rate dropped by 20 points or more, or whose streak broke in the last week.
@@ -64,6 +70,7 @@ For **any date range** (last 7/30/90 days, this week or month, last month, this 
   improvement, your longest streak, your toughest weekday.
 - **Connections** between habits, for example *"On days with No Phone After 10PM, Sleep Hours is
   40m higher"*.
+- **Tracked values** (habits set to *Tracking only*) with their average, range and a small trend line.
 - **Habit detail:** a trend chart with the goal line, a calendar heat map, a weekday pattern,
   current and best streak, averages and your notes.
 
@@ -82,8 +89,26 @@ For **any date range** (last 7/30/90 days, this week or month, last month, this 
 2. Copy it to your phone and open it. Android will ask you to allow installing from this source.
 3. To bring in your old sheet, go to **Settings → Backup, import & export → Import from Excel / CSV**.
 
-> The APK is signed with a debug key, which is fine for personal use. To publish on the Play Store,
-> set up a release keystore first.
+> **Updating from 1.0.0:** version 1.0.0 was signed with a debug key and later versions use the
+> release key, so Android won't install the new one over it. Make a JSON backup first
+> (**Settings → Backup, import & export**), uninstall the old app, install the new APK, then restore.
+> Later updates install over the top as usual.
+
+### Release signing
+
+Release builds are signed with the key described by a `key.properties` file (never committed):
+
+```properties
+storeFile=C:/path/to/habit-tracker-release.jks
+storePassword=…
+keyAlias=habittracker
+keyPassword=…
+```
+
+Gradle looks for it in this order: the path in the `HABIT_TRACKER_KEY_PROPERTIES` environment
+variable, `android/key.properties`, then `<user home>/habit-tracker-keys/key.properties`. Without
+one, release builds fall back to the debug key. Keep a backup of the keystore and its password:
+without them you can't publish an update that installs over the existing app.
 
 ## Build from source
 
@@ -113,7 +138,7 @@ lib/
   features/
     today/               # daily check-in
     entries/             # value editor sheet
-    history/             # spreadsheet grid
+    history/             # calendar, habit strips, table
     habits/              # habit list, form, categories
     insights/            # dashboard, habit detail, charts, range picker
     data/                # backup / import / export screens
